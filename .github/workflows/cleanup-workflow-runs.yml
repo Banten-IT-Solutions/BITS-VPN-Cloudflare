@@ -1,0 +1,59 @@
+name: 🧹 Cleanup old workflow runs
+
+on:
+  schedule:
+    - cron: '23 3 * * *' # Daily at 03:23 UTC
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: cleanup-workflow-runs
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Delete runs older than 3 days
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Delete expired workflow runs
+        uses: actions/github-script@v9
+        with:
+          retries: 3
+          script: |
+            const cutoff = Date.now() - 3 * 24 * 60 * 60 * 1000;
+            const expiredRuns = new Map();
+            const { owner, repo } = context.repo;
+            let page = 1;
+
+            while (true) {
+              const { data } = await github.rest.actions.listWorkflowRunsForRepo({
+                owner,
+                repo,
+                per_page: 100,
+                page,
+              });
+              const runs = data.workflow_runs ?? [];
+
+              for (const run of runs) {
+                if (Date.parse(run.created_at) < cutoff) {
+                  expiredRuns.set(run.id, run);
+                }
+              }
+
+              if (runs.length < 100) break;
+              page += 1;
+            }
+
+            core.info(`Found ${expiredRuns.size} workflow runs older than 72 hours.`);
+            for (const run of expiredRuns.values()) {
+              await github.rest.actions.deleteWorkflowRun({
+                owner,
+                repo,
+                run_id: run.id,
+              });
+              core.info(`Deleted run ${run.id} created at ${run.created_at}.`);
+            }
