@@ -71,7 +71,7 @@
     "wrangler": "^4.127.0"
   },
   "dependencies": {
-    "hono": "^4.13.5"
+    "hono": "^5.0.5"
   },
   "simple-git-hooks": {
     "pre-commit": "lint-staged",
