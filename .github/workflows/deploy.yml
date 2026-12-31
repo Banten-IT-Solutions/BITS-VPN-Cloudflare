@@ -71,7 +71,6 @@ jobs:
             }
           '
           if [ -f .worker-secrets.json ]; then
-            head -c 200 .worker-secrets.json; echo
             npx wrangler secret bulk .worker-secrets.json --config wrangler.jsonc
             rm -f .worker-secrets.json
           fi
